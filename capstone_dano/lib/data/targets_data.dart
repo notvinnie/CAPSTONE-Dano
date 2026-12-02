@@ -87,7 +87,7 @@ const List<Target> targets = [
   Target(
     'Christmas Party',
     'Event',
-    description: 'The yearend school celebration. Rate the program, food, and games.',
+    description: 'The year-end school celebration. Rate the program, food, and games.',
   ),
   Target(
     'Recognition Day',

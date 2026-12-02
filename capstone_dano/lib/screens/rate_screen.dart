@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/rated_store.dart';
 import '../data/rating_service.dart';
 import '../models/rating.dart';
 import '../models/target.dart';
@@ -57,8 +56,6 @@ class _RateScreenState extends State<RateScreen> {
       }
       return;
     }
-
-    await RatedStore.add(widget.target.name);
 
     if (!mounted) return;
     Navigator.of(context).pushReplacement(

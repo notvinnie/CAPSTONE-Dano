@@ -92,7 +92,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     if (updated == null) return;
     try {
       await widget.service.update(updated);
-      _reload();
+      if (mounted) _reload();
     } catch (_) {
       if (mounted) _showError();
     }
@@ -115,7 +115,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     if (confirmed != true) return;
     try {
       await widget.service.delete(rating.id!);
-      _reload();
+      if (mounted) _reload();
     } catch (_) {
       if (mounted) _showError();
     }

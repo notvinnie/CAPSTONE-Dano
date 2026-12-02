@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/rated_store.dart';
 import '../data/rating_service.dart';
 import '../data/targets_data.dart';
 import '../models/target.dart';
@@ -22,7 +21,6 @@ class TargetsScreen extends StatefulWidget {
 class _TargetsScreenState extends State<TargetsScreen> {
   final _search = TextEditingController();
   String _query = '';
-  bool _unratedOnly = false;
   int _tab = 0; // 0 = Teachers, 1 = Events
 
   @override
@@ -40,42 +38,15 @@ class _TargetsScreenState extends State<TargetsScreen> {
   Future<void> _preview(Target target) async {
     final rate = await showDialog<bool>(
       context: context,
-      builder: (_) => TargetPreviewDialog(
-        target: target,
-        rated: RatedStore.rated.value.contains(target.name),
-      ),
+      builder: (_) => TargetPreviewDialog(target: target),
     );
     if (rate == true && mounted) _rate(target);
   }
 
-  bool _matches(Target target, Set<String> rated) {
-    if (_unratedOnly && rated.contains(target.name)) return false;
+  bool _matches(Target target) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
     return target.name.toLowerCase().contains(q) || target.type.toLowerCase().contains(q);
-  }
-
-  Widget _progress(int done) {
-    final total = targets.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'You rated $done of $total',
-          style: const TextStyle(color: blue, fontSize: 14, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(
-            value: total == 0 ? 0 : done / total,
-            minHeight: 6,
-            color: blue,
-            backgroundColor: line,
-          ),
-        ),
-      ],
-    );
   }
 
   Widget _searchBox() {
@@ -96,20 +67,6 @@ class _TargetsScreenState extends State<TargetsScreen> {
                 },
               ),
       ),
-    );
-  }
-
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      onSelected: (_) => onTap(),
-      backgroundColor: Colors.white,
-      selectedColor: blueTint,
-      labelStyle: TextStyle(color: selected ? blue : ink, fontWeight: FontWeight.w600),
-      side: BorderSide(color: selected ? blue : line),
-      shape: boxShape,
     );
   }
 
@@ -151,7 +108,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
     );
   }
 
-  Widget _grid(List<Target> items, Set<String> rated) {
+  Widget _grid(List<Target> items) {
     return GridView.builder(
       clipBehavior: Clip.none,
       shrinkWrap: true,
@@ -165,7 +122,6 @@ class _TargetsScreenState extends State<TargetsScreen> {
       ),
       itemBuilder: (_, i) => TargetCard(
         target: items[i],
-        rated: rated.contains(items[i].name),
         onTap: () => _preview(items[i]),
       ),
     );
@@ -173,49 +129,31 @@ class _TargetsScreenState extends State<TargetsScreen> {
 
   String _emptyText(int otherCount) {
     final plural = _tab == 0 ? 'teachers' : 'events';
-    final singular = _tab == 0 ? 'teacher' : 'event';
     final otherTab = _tab == 0 ? 'Events' : 'Teachers';
 
-    if (_unratedOnly && _query.trim().isEmpty) {
-      return 'You rated every $singular. Thank you!';
-    }
     if (otherCount > 0) {
       return 'No $plural match. Check the $otherTab tab ($otherCount).';
     }
     return 'No matches for "${_query.trim()}".';
   }
 
-  Widget _body(Set<String> rated) {
-    final done = targets.where((t) => rated.contains(t.name)).length;
-    final notRated = targets.length - done;
-
-    final teachers = targets.where((t) => t.type == 'Teacher' && _matches(t, rated)).toList();
-    final events = targets.where((t) => t.type == 'Event' && _matches(t, rated)).toList();
+  Widget _body() {
+    final teachers = targets.where((t) => t.type == 'Teacher' && _matches(t)).toList();
+    final events = targets.where((t) => t.type == 'Event' && _matches(t)).toList();
     final items = _tab == 0 ? teachers : events;
     final otherCount = _tab == 0 ? events.length : teachers.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _progress(done),
-        const SizedBox(height: 20),
         _searchBox(),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _chip('All', !_unratedOnly, () => setState(() => _unratedOnly = false)),
-            _chip('Not rated yet ($notRated)', _unratedOnly, () => setState(() => _unratedOnly = true)),
-          ],
-        ),
         const SizedBox(height: 16),
         _tabs(teachers.length, events.length),
         const SizedBox(height: 20),
         if (items.isEmpty)
           Text(_emptyText(otherCount), style: const TextStyle(color: muted, fontSize: 16))
         else
-          _grid(items, rated),
+          _grid(items),
       ],
     );
   }
@@ -246,10 +184,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
                     const SizedBox(height: 4),
                     const Text('Tap a card to leave a rating.', style: TextStyle(color: muted, fontSize: 16)),
                     const SizedBox(height: 20),
-                    ValueListenableBuilder<Set<String>>(
-                      valueListenable: RatedStore.rated,
-                      builder: (context, rated, _) => _body(rated),
-                    ),
+                    _body(),
                   ],
                 ),
               ),

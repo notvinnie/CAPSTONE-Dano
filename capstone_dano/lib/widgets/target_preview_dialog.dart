@@ -6,10 +6,9 @@ import 'app_theme.dart';
 /// Preview shown when a card is tapped, before going to the rating screen.
 /// Pops with `true` when the student chooses to rate.
 class TargetPreviewDialog extends StatelessWidget {
-  const TargetPreviewDialog({super.key, required this.target, this.rated = false});
+  const TargetPreviewDialog({super.key, required this.target});
 
   final Target target;
-  final bool rated;
 
   @override
   Widget build(BuildContext context) {
@@ -55,19 +54,6 @@ class TargetPreviewDialog extends StatelessWidget {
               Text(target.type, style: const TextStyle(color: muted, fontSize: 13)),
               const SizedBox(height: 12),
               Text(description, style: const TextStyle(color: ink, fontSize: 15, height: 1.4)),
-              if (rated) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: const [
-                    Icon(Icons.check_circle, size: 16, color: blue),
-                    SizedBox(width: 6),
-                    Text(
-                      'You already rated this.',
-                      style: TextStyle(color: blue, fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ],
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -79,7 +65,7 @@ class TargetPreviewDialog extends StatelessWidget {
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: () => Navigator.pop(context, true),
-                    child: Text(rated ? 'Rate again' : 'Rate'),
+                    child: const Text('Rate'),
                   ),
                 ],
               ),

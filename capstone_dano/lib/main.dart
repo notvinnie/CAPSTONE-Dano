@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'data/rated_store.dart';
 import 'data/rating_service.dart';
 import 'screens/home_screen.dart';
 import 'widgets/app_theme.dart';
 import 'widgets/dark_mode_layer.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await RatedStore.load();
+void main() {
   runApp(const FeedbackApp());
 }
 
