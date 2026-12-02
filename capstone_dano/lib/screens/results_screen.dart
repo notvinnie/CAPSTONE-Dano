@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../data/dummy_data.dart';
 import '../data/rating_service.dart';
+import '../data/targets_data.dart';
 import '../models/rating.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/edit_rating_dialog.dart';

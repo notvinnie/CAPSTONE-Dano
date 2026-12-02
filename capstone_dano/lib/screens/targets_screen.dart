@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../data/dummy_data.dart';
 import '../data/rating_service.dart';
+import '../data/targets_data.dart';
 import '../models/target.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/target_card.dart';
@@ -27,6 +27,7 @@ class TargetsScreen extends StatelessWidget {
         Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink)),
         const SizedBox(height: 12),
         GridView.builder(
+          clipBehavior: Clip.none,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: items.length,
