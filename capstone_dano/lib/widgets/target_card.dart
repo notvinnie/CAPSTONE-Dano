@@ -4,10 +4,16 @@ import '../models/target.dart';
 import 'app_theme.dart';
 
 class TargetCard extends StatefulWidget {
-  const TargetCard({super.key, required this.target, required this.onTap});
+  const TargetCard({
+    super.key,
+    required this.target,
+    required this.onTap,
+    this.rated = false,
+  });
 
   final Target target;
   final VoidCallback onTap;
+  final bool rated;
 
   @override
   State<TargetCard> createState() => _TargetCardState();
@@ -69,12 +75,29 @@ class _TargetCardState extends State<TargetCard> {
                                 color: ink, fontWeight: FontWeight.w600, fontSize: 15),
                           ),
                           const SizedBox(height: 2),
-                          Text(widget.target.type,
-                              style: const TextStyle(color: muted, fontSize: 12)),
+                          Row(
+                            children: [
+                              Text(widget.target.type,
+                                  style: const TextStyle(color: muted, fontSize: 12)),
+                              if (widget.rated) ...[
+                                const Text(' \u00b7 ', style: TextStyle(color: muted, fontSize: 12)),
+                                const Icon(Icons.check, size: 13, color: blue),
+                                const SizedBox(width: 2),
+                                const Text(
+                                  'Rated',
+                                  style: TextStyle(
+                                      color: blue, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ],
+                          ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: muted),
+                    Icon(
+                      widget.rated ? Icons.check_circle : Icons.chevron_right,
+                      color: widget.rated ? blue : muted,
+                    ),
                   ],
                 ),
               ),

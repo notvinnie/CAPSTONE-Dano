@@ -10,11 +10,13 @@ class ResponsesPanel extends StatelessWidget {
     required this.ratings,
     required this.onEdit,
     required this.onDelete,
+    this.emptyMessage = 'No ratings yet.',
   });
 
   final List<Rating> ratings;
   final ValueChanged<Rating> onEdit;
   final ValueChanged<Rating> onDelete;
+  final String emptyMessage;
 
   Widget _row(Rating rating) {
     return Container(
@@ -67,7 +69,7 @@ class ResponsesPanel extends StatelessWidget {
     return Panel(
       title: 'All responses',
       child: ratings.isEmpty
-          ? const Text('No ratings yet.', style: TextStyle(color: muted))
+          ? Text(emptyMessage, style: const TextStyle(color: muted))
           : Column(children: ratings.map(_row).toList()),
     );
   }
