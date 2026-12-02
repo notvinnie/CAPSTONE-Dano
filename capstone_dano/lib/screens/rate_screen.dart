@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/rating_service.dart';
 import '../models/rating.dart';
 import '../models/target.dart';
+import '../widgets/app_background.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/panel.dart';
 import '../widgets/star_rating.dart';
@@ -78,47 +79,49 @@ class _RateScreenState extends State<RateScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: Panel(
-                title: widget.target.name,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _label('Rating'),
-                    StarRating(
-                      rating: _rating,
-                      onChanged: (v) => setState(() {
-                        _rating = v;
-                        _ratingMissing = false;
-                      }),
-                    ),
-                    if (_ratingMissing)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 6),
-                        child: Text('Pick a star rating.', style: TextStyle(color: danger, fontSize: 13)),
+      body: AppBackground(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                child: Panel(
+                  title: widget.target.name,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _label('Rating'),
+                      StarRating(
+                        rating: _rating,
+                        onChanged: (v) => setState(() {
+                          _rating = v;
+                          _ratingMissing = false;
+                        }),
                       ),
-                    const SizedBox(height: 20),
-                    _label('Comments (optional)'),
-                    TextField(controller: _comment, maxLines: 5, maxLength: 300),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _sending ? null : _submit,
-                      child: Text(_sending ? 'Sending...' : 'Send feedback'),
-                    ),
-                    if (_failed)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 14),
-                        child: Text(
-                          'Could not send your rating. Check your connection and try again.',
-                          style: TextStyle(color: danger, fontWeight: FontWeight.w600),
+                      if (_ratingMissing)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6),
+                          child: Text('Pick a star rating.', style: TextStyle(color: danger, fontSize: 13)),
                         ),
+                      const SizedBox(height: 20),
+                      _label('Comments (optional)'),
+                      TextField(controller: _comment, maxLines: 5, maxLength: 300),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: _sending ? null : _submit,
+                        child: Text(_sending ? 'Sending...' : 'Send feedback'),
                       ),
-                  ],
+                      if (_failed)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 14),
+                          child: Text(
+                            'Could not send your rating. Check your connection and try again.',
+                            style: TextStyle(color: danger, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

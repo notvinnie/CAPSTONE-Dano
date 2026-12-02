@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/rating_service.dart';
 import '../data/targets_data.dart';
 import '../models/target.dart';
+import '../widgets/app_background.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/target_card.dart';
 import 'rate_screen.dart';
@@ -102,32 +103,34 @@ class _TargetsScreenState extends State<TargetsScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Who do you want to rate?',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: ink),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text('Tap a card to leave a rating.', style: TextStyle(color: muted, fontSize: 16)),
-                  const SizedBox(height: 20),
-                  _searchBox(),
-                  const SizedBox(height: 28),
-                  _section('Teachers', 'Teacher'),
-                  _section('Events', 'Event'),
-                  if (!anyMatch)
-                    Text(
-                      'No matches for "${_query.trim()}".',
-                      style: const TextStyle(color: muted, fontSize: 16),
+      body: AppBackground(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Who do you want to rate?',
+                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: ink),
                     ),
-                ],
+                    const SizedBox(height: 4),
+                    const Text('Tap a card to leave a rating.', style: TextStyle(color: muted, fontSize: 16)),
+                    const SizedBox(height: 20),
+                    _searchBox(),
+                    const SizedBox(height: 28),
+                    _section('Teachers', 'Teacher'),
+                    _section('Events', 'Event'),
+                    if (!anyMatch)
+                      Text(
+                        'No matches for "${_query.trim()}".',
+                        style: const TextStyle(color: muted, fontSize: 16),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
