@@ -6,6 +6,7 @@ import '../models/target.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/target_card.dart';
+import '../widgets/target_preview_dialog.dart';
 import 'rate_screen.dart';
 
 class TargetsScreen extends StatefulWidget {
@@ -31,6 +32,14 @@ class _TargetsScreenState extends State<TargetsScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => RateScreen(service: widget.service, target: target)),
     );
+  }
+
+  Future<void> _preview(Target target) async {
+    final rate = await showDialog<bool>(
+      context: context,
+      builder: (_) => TargetPreviewDialog(target: target),
+    );
+    if (rate == true && mounted) _rate(target);
   }
 
   bool _matches(Target target) {
@@ -84,7 +93,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
             ),
             itemBuilder: (_, i) => TargetCard(
               target: items[i],
-              onTap: () => _rate(items[i]),
+              onTap: () => _preview(items[i]),
             ),
           ),
         ],
