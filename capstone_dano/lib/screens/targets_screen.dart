@@ -7,47 +7,94 @@ import '../widgets/app_theme.dart';
 import '../widgets/target_card.dart';
 import 'rate_screen.dart';
 
-class TargetsScreen extends StatelessWidget {
+class TargetsScreen extends StatefulWidget {
   const TargetsScreen({super.key, required this.service});
 
   final RatingService service;
 
-  void _rate(BuildContext context, Target target) {
+  @override
+  State<TargetsScreen> createState() => _TargetsScreenState();
+}
+
+class _TargetsScreenState extends State<TargetsScreen> {
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _rate(Target target) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => RateScreen(service: service, target: target)),
+      MaterialPageRoute(builder: (_) => RateScreen(service: widget.service, target: target)),
     );
   }
 
-  Widget _section(BuildContext context, String title, String type) {
-    final items = targets.where((t) => t.type == type).toList();
+  bool _matches(Target target) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return target.name.toLowerCase().contains(q) || target.type.toLowerCase().contains(q);
+  }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink)),
-        const SizedBox(height: 12),
-        GridView.builder(
-          clipBehavior: Clip.none,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: items.length,
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 340,
-            mainAxisExtent: 88,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
+  Widget _searchBox() {
+    return TextField(
+      controller: _search,
+      onChanged: (value) => setState(() => _query = value),
+      decoration: InputDecoration(
+        hintText: 'Search teachers or events',
+        prefixIcon: const Icon(Icons.search, color: muted),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.close, color: muted),
+                tooltip: 'Clear',
+                onPressed: () {
+                  _search.clear();
+                  setState(() => _query = '');
+                },
+              ),
+      ),
+    );
+  }
+
+  Widget _section(String title, String type) {
+    final items = targets.where((t) => t.type == type && _matches(t)).toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink)),
+          const SizedBox(height: 12),
+          GridView.builder(
+            clipBehavior: Clip.none,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: items.length,
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 340,
+              mainAxisExtent: 88,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+            ),
+            itemBuilder: (_, i) => TargetCard(
+              target: items[i],
+              onTap: () => _rate(items[i]),
+            ),
           ),
-          itemBuilder: (_, i) => TargetCard(
-            target: items[i],
-            onTap: () => _rate(context, items[i]),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final anyMatch = targets.any(_matches);
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: pageBg,
@@ -70,10 +117,16 @@ class TargetsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   const Text('Tap a card to leave a rating.', style: TextStyle(color: muted, fontSize: 16)),
+                  const SizedBox(height: 20),
+                  _searchBox(),
                   const SizedBox(height: 28),
-                  _section(context, 'Teachers', 'Teacher'),
-                  const SizedBox(height: 28),
-                  _section(context, 'Events', 'Event'),
+                  _section('Teachers', 'Teacher'),
+                  _section('Events', 'Event'),
+                  if (!anyMatch)
+                    Text(
+                      'No matches for "${_query.trim()}".',
+                      style: const TextStyle(color: muted, fontSize: 16),
+                    ),
                 ],
               ),
             ),
