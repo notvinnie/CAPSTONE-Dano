@@ -23,6 +23,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
   final _search = TextEditingController();
   String _query = '';
   bool _unratedOnly = false;
+  int _tab = 0; // 0 = Teachers, 1 = Events
 
   @override
   void dispose() {
@@ -112,50 +113,86 @@ class _TargetsScreenState extends State<TargetsScreen> {
     );
   }
 
-  Widget _section(String title, String type, Set<String> rated) {
-    final items = targets.where((t) => t.type == type && _matches(t, rated)).toList();
-    if (items.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink)),
-          const SizedBox(height: 12),
-          GridView.builder(
-            clipBehavior: Clip.none,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: items.length,
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 340,
-              mainAxisExtent: 88,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
+  Widget _tabs(int teacherCount, int eventCount) {
+    Widget tab(String label, int index) {
+      final selected = _tab == index;
+      return Expanded(
+        child: InkWell(
+          onTap: () => setState(() => _tab = index),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: selected ? blue : Colors.transparent, width: 3),
+              ),
             ),
-            itemBuilder: (_, i) => TargetCard(
-              target: items[i],
-              rated: rated.contains(items[i].name),
-              onTap: () => _preview(items[i]),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? blue : muted,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
             ),
           ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: line))),
+      child: Row(
+        children: [
+          tab('Teachers ($teacherCount)', 0),
+          tab('Events ($eventCount)', 1),
         ],
       ),
     );
   }
 
+  Widget _grid(List<Target> items, Set<String> rated) {
+    return GridView.builder(
+      clipBehavior: Clip.none,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: items.length,
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 340,
+        mainAxisExtent: 88,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+      ),
+      itemBuilder: (_, i) => TargetCard(
+        target: items[i],
+        rated: rated.contains(items[i].name),
+        onTap: () => _preview(items[i]),
+      ),
+    );
+  }
+
+  String _emptyText(int otherCount) {
+    final plural = _tab == 0 ? 'teachers' : 'events';
+    final singular = _tab == 0 ? 'teacher' : 'event';
+    final otherTab = _tab == 0 ? 'Events' : 'Teachers';
+
+    if (_unratedOnly && _query.trim().isEmpty) {
+      return 'You rated every $singular. Thank you!';
+    }
+    if (otherCount > 0) {
+      return 'No $plural match. Check the $otherTab tab ($otherCount).';
+    }
+    return 'No matches for "${_query.trim()}".';
+  }
+
   Widget _body(Set<String> rated) {
     final done = targets.where((t) => rated.contains(t.name)).length;
     final notRated = targets.length - done;
-    final anyMatch = targets.any((t) => _matches(t, rated));
 
-    String emptyText;
-    if (_unratedOnly && _query.trim().isEmpty) {
-      emptyText = 'You rated everyone. Thank you!';
-    } else {
-      emptyText = 'No matches for "${_query.trim()}".';
-    }
+    final teachers = targets.where((t) => t.type == 'Teacher' && _matches(t, rated)).toList();
+    final events = targets.where((t) => t.type == 'Event' && _matches(t, rated)).toList();
+    final items = _tab == 0 ? teachers : events;
+    final otherCount = _tab == 0 ? events.length : teachers.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,10 +209,13 @@ class _TargetsScreenState extends State<TargetsScreen> {
             _chip('Not rated yet ($notRated)', _unratedOnly, () => setState(() => _unratedOnly = true)),
           ],
         ),
-        const SizedBox(height: 28),
-        _section('Teachers', 'Teacher', rated),
-        _section('Events', 'Event', rated),
-        if (!anyMatch) Text(emptyText, style: const TextStyle(color: muted, fontSize: 16)),
+        const SizedBox(height: 16),
+        _tabs(teachers.length, events.length),
+        const SizedBox(height: 20),
+        if (items.isEmpty)
+          Text(_emptyText(otherCount), style: const TextStyle(color: muted, fontSize: 16))
+        else
+          _grid(items, rated),
       ],
     );
   }
