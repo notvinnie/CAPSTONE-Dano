@@ -39,10 +39,12 @@ class RatingService {
   Rating _fromDoc(Map<String, dynamic> doc) {
     final fields = doc['fields'] as Map<String, dynamic>;
     final id = (doc['name'] as String).split('/').last;
+    final created = (fields['createdAt'] as Map<String, dynamic>?)?['timestampValue'] as String?;
     return Rating.fromMap(id, {
       'target': (fields['target'] as Map<String, dynamic>)['stringValue'],
       'stars': _number(fields['stars'] as Map<String, dynamic>),
       'comment': (fields['comment'] as Map<String, dynamic>?)?['stringValue'] ?? '',
+      'createdAt': created == null ? null : DateTime.tryParse(created)?.toLocal(),
     });
   }
 
