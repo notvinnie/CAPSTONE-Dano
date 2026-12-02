@@ -57,8 +57,8 @@ class TargetPreviewDialog extends StatelessWidget {
               Text(description, style: const TextStyle(color: ink, fontSize: 15, height: 1.4)),
               if (rated) ...[
                 const SizedBox(height: 12),
-                const Row(
-                  children: [
+                Row(
+                  children: const [
                     Icon(Icons.check_circle, size: 16, color: blue),
                     SizedBox(width: 6),
                     Text(
