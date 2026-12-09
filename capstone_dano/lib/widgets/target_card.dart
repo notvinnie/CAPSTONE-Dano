@@ -57,8 +57,25 @@ class _TargetCardState extends State<TargetCard> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    Icon(isTeacher ? Icons.person_outline : Icons.event_outlined,
-                        color: blue, size: 28),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _hovered ? blue : blueTint,
+                      ),
+                      child: AnimatedRotation(
+                        turns: _hovered ? -0.05 : 0,
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeOutBack,
+                        child: Icon(
+                          isTeacher ? Icons.school_outlined : Icons.celebration_outlined,
+                          color: _hovered ? Colors.white : blue,
+                          size: 24,
+                        ),
+                      ),
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -78,7 +95,12 @@ class _TargetCardState extends State<TargetCard> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: muted),
+                    AnimatedSlide(
+                      offset: Offset(_hovered ? 0.3 : 0, 0),
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      child: Icon(Icons.chevron_right, color: _hovered ? blue : muted),
+                    ),
                   ],
                 ),
               ),

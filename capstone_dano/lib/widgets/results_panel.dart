@@ -11,7 +11,35 @@ class ResultsPanel extends StatelessWidget {
   final List<Target> targets;
   final List<Rating> ratings;
 
-  TableRow _row(Widget first, String count, String average, {bool header = false, bool empty = false}) {
+  Widget _bar(double fraction) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: fraction),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, _) => ClipRRect(
+        borderRadius: corner,
+        child: Container(
+          height: 6,
+          width: double.infinity,
+          color: blueTint,
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: value,
+            child: Container(color: starOn),
+          ),
+        ),
+      ),
+    );
+  }
+
+  TableRow _row(
+    Widget first,
+    String count,
+    String average, {
+    bool header = false,
+    bool empty = false,
+    double? fraction,
+  }) {
     final base = TextStyle(
       fontWeight: header ? FontWeight.w600 : FontWeight.w400,
       color: header ? muted : ink,
@@ -30,10 +58,23 @@ class ResultsPanel extends StatelessWidget {
 
     Widget text(String value, TextStyle style) => pad(Text(value, textAlign: TextAlign.right, style: style));
 
+    final averageCell = fraction == null
+        ? text(average, averageStyle)
+        : pad(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(average, textAlign: TextAlign.right, style: averageStyle),
+                const SizedBox(height: 6),
+                _bar(fraction),
+              ],
+            ),
+          );
+
     return TableRow(children: [
       pad(first),
       text(count, base),
-      text(average, averageStyle),
+      averageCell,
     ]);
   }
 
@@ -62,7 +103,13 @@ class ResultsPanel extends StatelessWidget {
       final mine = ratings.where((r) => r.target == target.name).toList();
       final total = mine.fold<double>(0, (sum, r) => sum + r.stars);
       final average = mine.isEmpty ? 'No ratings' : '${(total / mine.length).toStringAsFixed(1)} / 5';
-      rows.add(_row(_nameCell(target), '${mine.length}', average, empty: mine.isEmpty));
+      rows.add(_row(
+        _nameCell(target),
+        '${mine.length}',
+        average,
+        empty: mine.isEmpty,
+        fraction: mine.isEmpty ? null : total / mine.length / 5,
+      ));
     }
 
     return Panel(

@@ -13,6 +13,7 @@ class StarRating extends StatelessWidget {
   Widget _star(int index) {
     final full = rating >= index + 1;
     final half = !full && rating >= index + 0.5;
+    final state = full ? 2 : (half ? 1 : 0);
 
     return Padding(
       padding: const EdgeInsets.all(2),
@@ -26,12 +27,19 @@ class StarRating extends StatelessWidget {
           child: SizedBox(
             width: _size,
             height: _size,
-            child: Stack(
-              children: [
-                const Icon(Icons.star, size: _size, color: starOff),
-                if (full) const Icon(Icons.star, size: _size, color: starOn),
-                if (half) const Icon(Icons.star_half, size: _size, color: starOn),
-              ],
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey<String>('$index-$state'),
+              tween: Tween<double>(begin: state == 0 ? 1.0 : 0.55, end: 1.0),
+              duration: Duration(milliseconds: 380 + index * 90),
+              curve: Curves.elasticOut,
+              builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+              child: Stack(
+                children: [
+                  const Icon(Icons.star, size: _size, color: starOff),
+                  if (full) const Icon(Icons.star, size: _size, color: starOn),
+                  if (half) const Icon(Icons.star_half, size: _size, color: starOn),
+                ],
+              ),
             ),
           ),
         ),

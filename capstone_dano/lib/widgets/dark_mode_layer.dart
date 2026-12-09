@@ -21,14 +21,25 @@ class _DarkModeLayerState extends State<DarkModeLayer> {
   // Invert + 180 degree hue rotate, squeezed into a softer range so the
   // darkest color is charcoal (about #323232) and the lightest is soft
   // off-white (about #EEEEEE) instead of pure black and white.
-  static const ColorFilter _darkFilter = ColorFilter.matrix(<double>[
+  static const List<double> _darkMatrix = <double>[
     0.4232, -1.0543, -0.1062, 0, 238,
     -0.3141, -0.3171, -0.1062, 0, 238,
     -0.3141, -1.0543, 0.6311, 0, 238,
     0, 0, 0, 1, 0,
-  ]);
+  ];
 
-  static const ColorFilter _lightFilter = ColorFilter.mode(Colors.transparent, BlendMode.dst);
+  static const List<double> _identity = <double>[
+    1, 0, 0, 0, 0,
+    0, 1, 0, 0, 0,
+    0, 0, 1, 0, 0,
+    0, 0, 0, 1, 0,
+  ];
+
+  ColorFilter _filterAt(double t) {
+    return ColorFilter.matrix(<double>[
+      for (int i = 0; i < 20; i++) _identity[i] + (_darkMatrix[i] - _identity[i]) * t,
+    ]);
+  }
 
   bool _dark = false;
   bool _hovered = false;
@@ -37,9 +48,11 @@ class _DarkModeLayerState extends State<DarkModeLayer> {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        // Same widget type in both modes so the app keeps its state when toggled.
-        ColorFiltered(
-          colorFilter: _dark ? _darkFilter : _lightFilter,
+        TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: _dark ? 1.0 : 0.0),
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeInOut,
+          builder: (context, t, child) => ColorFiltered(colorFilter: _filterAt(t), child: child),
           child: widget.child,
         ),
         Positioned(
@@ -65,9 +78,17 @@ class _DarkModeLayerState extends State<DarkModeLayer> {
                     child: SizedBox(
                       width: 52,
                       height: 52,
-                      child: Icon(
-                        _dark ? Icons.light_mode : Icons.dark_mode,
-                        color: _dark ? ink : Colors.white,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 350),
+                        transitionBuilder: (child, animation) => RotationTransition(
+                          turns: Tween<double>(begin: 0.5, end: 1.0).animate(animation),
+                          child: FadeTransition(opacity: animation, child: child),
+                        ),
+                        child: Icon(
+                          _dark ? Icons.light_mode : Icons.dark_mode,
+                          key: ValueKey<bool>(_dark),
+                          color: _dark ? ink : Colors.white,
+                        ),
                       ),
                     ),
                   ),

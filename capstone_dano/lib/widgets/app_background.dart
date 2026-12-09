@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'motion.dart';
 
 final Stopwatch _clock = Stopwatch()..start();
 
@@ -38,6 +39,7 @@ class _AppBackgroundState extends State<AppBackground> with SingleTickerProvider
         const RepaintBoundary(child: CustomPaint(painter: _BasePainter())),
         RepaintBoundary(child: CustomPaint(painter: _OrbPainter(_ticker))),
         const RepaintBoundary(child: CustomPaint(painter: _DotPainter())),
+        RepaintBoundary(child: CustomPaint(painter: _SymbolPainter(_ticker))),
         widget.child,
       ],
     );
@@ -175,4 +177,93 @@ class _DotPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+enum _Kind { star, ring, plus, dot }
+
+class _Symbol {
+  const _Symbol({
+    required this.kind,
+    required this.x,
+    required this.phase,
+    required this.speed,
+    required this.size,
+    required this.color,
+    required this.alpha,
+  });
+
+  final _Kind kind;
+  final double x;
+  final double phase;
+  final double speed;
+  final double size;
+  final Color color;
+  final int alpha;
+}
+
+class _SymbolPainter extends CustomPainter {
+  _SymbolPainter(this.animation) : super(repaint: animation);
+
+  final Animation<double> animation;
+
+  static const List<_Symbol> _symbols = [
+    _Symbol(kind: _Kind.star, x: 0.06, phase: 0.10, speed: 0.016, size: 10, color: starOn, alpha: 120),
+    _Symbol(kind: _Kind.ring, x: 0.14, phase: 0.62, speed: 0.021, size: 7, color: blue, alpha: 85),
+    _Symbol(kind: _Kind.plus, x: 0.22, phase: 0.35, speed: 0.018, size: 6, color: blue, alpha: 95),
+    _Symbol(kind: _Kind.dot, x: 0.31, phase: 0.85, speed: 0.024, size: 3, color: starOn, alpha: 110),
+    _Symbol(kind: _Kind.star, x: 0.42, phase: 0.48, speed: 0.014, size: 7, color: blue, alpha: 85),
+    _Symbol(kind: _Kind.ring, x: 0.52, phase: 0.05, speed: 0.020, size: 5, color: starOn, alpha: 110),
+    _Symbol(kind: _Kind.plus, x: 0.60, phase: 0.72, speed: 0.017, size: 7, color: starOn, alpha: 105),
+    _Symbol(kind: _Kind.dot, x: 0.68, phase: 0.25, speed: 0.022, size: 3, color: blue, alpha: 100),
+    _Symbol(kind: _Kind.star, x: 0.77, phase: 0.92, speed: 0.015, size: 9, color: starOn, alpha: 120),
+    _Symbol(kind: _Kind.ring, x: 0.85, phase: 0.40, speed: 0.019, size: 8, color: blue, alpha: 80),
+    _Symbol(kind: _Kind.plus, x: 0.92, phase: 0.15, speed: 0.016, size: 6, color: blue, alpha: 95),
+    _Symbol(kind: _Kind.star, x: 0.96, phase: 0.58, speed: 0.013, size: 6, color: blue, alpha: 85),
+    _Symbol(kind: _Kind.dot, x: 0.03, phase: 0.55, speed: 0.020, size: 2.5, color: blue, alpha: 100),
+    _Symbol(kind: _Kind.ring, x: 0.47, phase: 0.78, speed: 0.012, size: 6, color: blue, alpha: 70),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final seconds = _clock.elapsedMilliseconds / 1000;
+    final fill = Paint()..style = PaintingStyle.fill;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    for (final s in _symbols) {
+      final progress = (seconds * s.speed + s.phase) % 1.0;
+      final center = Offset(
+        size.width * s.x + math.sin(2 * math.pi * (seconds / 11 + s.phase)) * 14,
+        size.height * (1 - progress),
+      );
+      final edge = math.min(math.min(progress, 1 - progress) / 0.12, 1.0);
+      final twinkle = 0.6 + 0.4 * math.sin(2 * math.pi * (seconds / 3.5 + s.phase * 4));
+      final alpha = math.max(0, math.min(255, (s.alpha * edge * twinkle).round()));
+      final color = s.color.withAlpha(alpha);
+
+      if (s.kind == _Kind.star) {
+        fill.color = color;
+        stroke.color = color;
+        final path = starPath(center, s.size, seconds * 0.25 * (s.phase < 0.5 ? 1 : -1));
+        canvas.drawPath(path, fill);
+        canvas.drawPath(path, stroke);
+      } else if (s.kind == _Kind.ring) {
+        stroke.color = color;
+        canvas.drawCircle(center, s.size, stroke);
+      } else if (s.kind == _Kind.plus) {
+        stroke.color = color;
+        canvas.drawLine(center.translate(-s.size, 0), center.translate(s.size, 0), stroke);
+        canvas.drawLine(center.translate(0, -s.size), center.translate(0, s.size), stroke);
+      } else {
+        fill.color = color;
+        canvas.drawCircle(center, s.size, fill);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SymbolPainter oldDelegate) => oldDelegate.animation != animation;
 }

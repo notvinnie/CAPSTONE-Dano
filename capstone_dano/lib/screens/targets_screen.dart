@@ -5,6 +5,7 @@ import '../data/targets_data.dart';
 import '../models/target.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_theme.dart';
+import '../widgets/motion.dart';
 import '../widgets/target_card.dart';
 import '../widgets/target_preview_dialog.dart';
 import 'rate_screen.dart';
@@ -76,7 +77,8 @@ class _TargetsScreenState extends State<TargetsScreen> {
       return Expanded(
         child: InkWell(
           onTap: () => setState(() => _tab = index),
-          child: Container(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
             padding: const EdgeInsets.symmetric(vertical: 14),
             alignment: Alignment.center,
             decoration: BoxDecoration(
@@ -84,13 +86,14 @@ class _TargetsScreenState extends State<TargetsScreen> {
                 bottom: BorderSide(color: selected ? blue : Colors.transparent, width: 3),
               ),
             ),
-            child: Text(
-              label,
+            child: AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 220),
               style: TextStyle(
                 color: selected ? blue : muted,
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
               ),
+              child: Text(label),
             ),
           ),
         ),
@@ -120,9 +123,13 @@ class _TargetsScreenState extends State<TargetsScreen> {
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
       ),
-      itemBuilder: (_, i) => TargetCard(
-        target: items[i],
-        onTap: () => _preview(items[i]),
+      itemBuilder: (_, i) => FadeIn(
+        key: ValueKey<String>(items[i].name),
+        delay: Duration(milliseconds: 45 * (i < 12 ? i : 12)),
+        child: TargetCard(
+          target: items[i],
+          onTap: () => _preview(items[i]),
+        ),
       ),
     );
   }
@@ -177,12 +184,17 @@ class _TargetsScreenState extends State<TargetsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Who do you want to rate?',
-                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: ink),
+                    const FadeIn(
+                      child: Text(
+                        'Who do you want to rate?',
+                        style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: ink),
+                      ),
                     ),
                     const SizedBox(height: 4),
-                    const Text('Tap a card to leave a rating.', style: TextStyle(color: muted, fontSize: 16)),
+                    const FadeIn(
+                      delay: Duration(milliseconds: 100),
+                      child: Text('Tap a card to leave a rating.', style: TextStyle(color: muted, fontSize: 16)),
+                    ),
                     const SizedBox(height: 20),
                     _body(),
                   ],
