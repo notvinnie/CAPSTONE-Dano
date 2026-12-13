@@ -1,30 +1,53 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:capstone_dano/data/student_id.dart';
 import 'package:capstone_dano/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('StudentId', () {
+    test('normalize removes spaces and adds dashes to 9 digits', () {
+      expect(StudentId.normalize(' 21-0001-001 '), '21-0001-001');
+      expect(StudentId.normalize('210001001'), '21-0001-001');
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('isValid accepts normal IDs and rejects bad ones', () {
+      expect(StudentId.isValid('21-0001-001'), isTrue);
+      expect(StudentId.isValid('210001001'), isTrue);
+      expect(StudentId.isValid('2021-0001'), isFalse);
+      expect(StudentId.isValid('21-0001-00'), isFalse);
+      expect(StudentId.isValid('ab-cdef-ghi'), isFalse);
+      expect(StudentId.isValid(''), isFalse);
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('keyFor is stable for the same student and target', () {
+      final a = StudentId.keyFor('21-0001-001', 'Quiz Bee');
+      final b = StudentId.keyFor(' 210001001 ', 'Quiz Bee');
+      expect(a, b);
+      expect(a.length, 64);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('keyFor differs per target and per student', () {
+      expect(
+        StudentId.keyFor('21-0001-001', 'Quiz Bee'),
+        isNot(StudentId.keyFor('21-0001-001', 'Career Fair')),
+      );
+      expect(
+        StudentId.keyFor('21-0001-001', 'Quiz Bee'),
+        isNot(StudentId.keyFor('21-0001-002', 'Quiz Bee')),
+      );
+    });
+
+    test('keyFor does not contain the student ID', () {
+      expect(StudentId.keyFor('21-0001-001', 'Quiz Bee').contains('210001001'), isFalse);
+    });
+  });
+
+  testWidgets('home screen shows the title and both buttons', (tester) async {
+    await tester.pumpWidget(const FeedbackApp());
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Student Feedback'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('View results'), findsOneWidget);
   });
 }

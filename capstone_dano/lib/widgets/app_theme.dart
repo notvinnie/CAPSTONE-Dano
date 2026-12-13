@@ -9,6 +9,7 @@ const Color muted = Color(0xFF5B6784);
 const Color line = Color(0xFFD5DBE8);
 const Color pageBg = Color(0xFFF5F7FB);
 const Color danger = Color(0xFFB42318);
+const Color success = Color(0xFF15803D);
 
 final BorderRadius corner = BorderRadius.circular(4);
 final RoundedRectangleBorder boxShape = RoundedRectangleBorder(borderRadius: corner);

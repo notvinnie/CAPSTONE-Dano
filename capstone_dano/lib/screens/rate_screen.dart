@@ -10,10 +10,16 @@ import '../widgets/star_rating.dart';
 import 'thank_you_screen.dart';
 
 class RateScreen extends StatefulWidget {
-  const RateScreen({super.key, required this.service, required this.target});
+  const RateScreen({
+    super.key,
+    required this.service,
+    required this.target,
+    required this.studentId,
+  });
 
   final RatingService service;
   final Target target;
+  final String studentId;
 
   @override
   State<RateScreen> createState() => _RateScreenState();
@@ -25,6 +31,7 @@ class _RateScreenState extends State<RateScreen> {
   bool _ratingMissing = false;
   bool _sending = false;
   bool _failed = false;
+  bool _alreadyRated = false;
 
   @override
   void dispose() {
@@ -46,7 +53,15 @@ class _RateScreenState extends State<RateScreen> {
     final rating = Rating(widget.target.name, _rating, _comment.text.trim());
 
     try {
-      await widget.service.add(rating).timeout(const Duration(seconds: 15));
+      await widget.service.add(rating, widget.studentId).timeout(const Duration(seconds: 15));
+    } on AlreadyRatedException {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _alreadyRated = true;
+        });
+      }
+      return;
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -67,6 +82,13 @@ class _RateScreenState extends State<RateScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600, color: ink)),
+    );
+  }
+
+  Widget _message(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Text(text, style: const TextStyle(color: danger, fontWeight: FontWeight.w600)),
     );
   }
 
@@ -109,16 +131,14 @@ class _RateScreenState extends State<RateScreen> {
                       TextField(controller: _comment, maxLines: 5, maxLength: 300),
                       const SizedBox(height: 16),
                       FilledButton(
-                        onPressed: _sending ? null : _submit,
+                        onPressed: (_sending || _alreadyRated) ? null : _submit,
                         child: Text(_sending ? 'Sending...' : 'Send feedback'),
                       ),
                       if (_failed)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 14),
-                          child: Text(
-                            'Could not send your rating. Check your connection and try again.',
-                            style: TextStyle(color: danger, fontWeight: FontWeight.w600),
-                          ),
+                        _message('Could not send your rating. Check your connection and try again.'),
+                      if (_alreadyRated)
+                        _message(
+                          'You already rated ${widget.target.name}. Each student can rate a teacher or event once.',
                         ),
                     ],
                   ),

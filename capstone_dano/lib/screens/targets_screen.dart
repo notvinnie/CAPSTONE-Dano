@@ -11,9 +11,12 @@ import '../widgets/target_preview_dialog.dart';
 import 'rate_screen.dart';
 
 class TargetsScreen extends StatefulWidget {
-  const TargetsScreen({super.key, required this.service});
+  const TargetsScreen({super.key, required this.service, required this.studentId});
 
   final RatingService service;
+
+  /// Kept in memory only. Never saved on the device or sent to the database.
+  final String studentId;
 
   @override
   State<TargetsScreen> createState() => _TargetsScreenState();
@@ -23,6 +26,28 @@ class _TargetsScreenState extends State<TargetsScreen> {
   final _search = TextEditingController();
   String _query = '';
   int _tab = 0; // 0 = Teachers, 1 = Events
+  Set<String> _rated = {};
+  bool _checkFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRated();
+  }
+
+  /// Asks the server which targets this student already rated.
+  Future<void> _loadRated() async {
+    try {
+      final rated = await widget.service.ratedTargets(widget.studentId);
+      if (!mounted) return;
+      setState(() {
+        _rated = rated;
+        _checkFailed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _checkFailed = true);
+    }
+  }
 
   @override
   void dispose() {
@@ -30,13 +55,26 @@ class _TargetsScreenState extends State<TargetsScreen> {
     super.dispose();
   }
 
-  void _rate(Target target) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => RateScreen(service: widget.service, target: target)),
+  Future<void> _rate(Target target) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RateScreen(
+          service: widget.service,
+          target: target,
+          studentId: widget.studentId,
+        ),
+      ),
     );
+    if (mounted) _loadRated();
   }
 
   Future<void> _preview(Target target) async {
+    if (_rated.contains(target.name)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('You already rated ${target.name}.')),
+      );
+      return;
+    }
     final rate = await showDialog<bool>(
       context: context,
       builder: (_) => TargetPreviewDialog(target: target),
@@ -128,6 +166,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
         delay: Duration(milliseconds: 45 * (i < 12 ? i : 12)),
         child: TargetCard(
           target: items[i],
+          rated: _rated.contains(items[i].name),
           onTap: () => _preview(items[i]),
         ),
       ),
@@ -144,6 +183,23 @@ class _TargetsScreenState extends State<TargetsScreen> {
     return 'No matches for "${_query.trim()}".';
   }
 
+  Widget _checkBanner() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Text(
+              "Couldn't check what you already rated. You can still rate, and duplicates are blocked when you send.",
+              style: TextStyle(color: danger, fontSize: 14),
+            ),
+          ),
+          TextButton(onPressed: _loadRated, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
+
   Widget _body() {
     final teachers = targets.where((t) => t.type == 'Teacher' && _matches(t)).toList();
     final events = targets.where((t) => t.type == 'Event' && _matches(t)).toList();
@@ -153,6 +209,7 @@ class _TargetsScreenState extends State<TargetsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_checkFailed) _checkBanner(),
         _searchBox(),
         const SizedBox(height: 16),
         _tabs(teachers.length, events.length),

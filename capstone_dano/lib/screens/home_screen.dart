@@ -5,7 +5,7 @@ import '../widgets/app_background.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/motion.dart';
 import 'results_screen.dart';
-import 'targets_screen.dart';
+import 'student_id_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.service});
@@ -70,7 +70,7 @@ class HomeScreen extends StatelessWidget {
           SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Your ratings are anonymous. We never ask for your name or an account, and nothing you submit is tied to you.',
+              'Your ratings are anonymous. Your student ID is only used to make sure you rate each teacher or event once. It is scrambled before anything is saved, and your rating is never stored with it.',
               style: TextStyle(color: ink, fontSize: 15, height: 1.4),
             ),
           ),
@@ -122,7 +122,7 @@ class HomeScreen extends StatelessWidget {
                         runSpacing: 12,
                         children: [
                           FilledButton.icon(
-                            onPressed: () => _open(context, TargetsScreen(service: service)),
+                            onPressed: () => _open(context, StudentIdScreen(service: service)),
                             icon: const Icon(Icons.star_rounded, size: 20),
                             label: const Text('Get started'),
                           ),

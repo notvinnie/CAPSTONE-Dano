@@ -6,7 +6,6 @@ import '../models/rating.dart';
 import '../models/target.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_theme.dart';
-import '../widgets/edit_rating_dialog.dart';
 import '../widgets/responses_panel.dart';
 import '../widgets/results_panel.dart';
 
@@ -76,49 +75,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
       _sort = _Sort.listed;
       _stars = _StarFilter.all;
     });
-  }
-
-  void _showError() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Something went wrong. Check your connection.')),
-    );
-  }
-
-  Future<void> _edit(Rating rating) async {
-    final updated = await showDialog<Rating>(
-      context: context,
-      builder: (_) => EditRatingDialog(rating: rating),
-    );
-    if (updated == null) return;
-    try {
-      await widget.service.update(updated);
-      if (mounted) _reload();
-    } catch (_) {
-      if (mounted) _showError();
-    }
-  }
-
-  Future<void> _delete(Rating rating) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: boxShape,
-        title: const Text('Delete this rating?'),
-        content: Text(rating.target),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    try {
-      await widget.service.delete(rating.id!);
-      if (mounted) _reload();
-    } catch (_) {
-      if (mounted) _showError();
-    }
   }
 
   Widget _typeChip(String label, String? value) {
@@ -311,8 +267,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
           ResponsesPanel(
             ratings: shownRatings,
             emptyMessage: ratings.isEmpty ? 'No ratings yet.' : 'No ratings match these filters.',
-            onEdit: _edit,
-            onDelete: _delete,
           ),
       ],
     );
