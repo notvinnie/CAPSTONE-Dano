@@ -8,6 +8,7 @@ import '../widgets/app_theme.dart';
 import '../widgets/motion.dart';
 import '../widgets/target_card.dart';
 import '../widgets/target_preview_dialog.dart';
+import 'my_ratings_screen.dart';
 import 'rate_screen.dart';
 
 class TargetsScreen extends StatefulWidget {
@@ -61,6 +62,18 @@ class _TargetsScreenState extends State<TargetsScreen> {
         builder: (_) => RateScreen(
           service: widget.service,
           target: target,
+          studentId: widget.studentId,
+        ),
+      ),
+    );
+    if (mounted) _loadRated();
+  }
+
+  Future<void> _openMyRatings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MyRatingsScreen(
+          service: widget.service,
           studentId: widget.studentId,
         ),
       ),
@@ -230,6 +243,14 @@ class _TargetsScreenState extends State<TargetsScreen> {
         foregroundColor: ink,
         elevation: 0,
         scrolledUnderElevation: 0,
+        actions: [
+          TextButton.icon(
+            onPressed: _openMyRatings,
+            icon: const Icon(Icons.rate_review_outlined),
+            label: const Text('My ratings'),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: AppBackground(
         child: SafeArea(

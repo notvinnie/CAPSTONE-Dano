@@ -32,6 +32,7 @@ The application aims to:
 - **Student ID check** in the format `00-0000-000`. The dashes are added automatically while typing.
 - **One rating per student per teacher/event**, enforced by the database.
 - **Rated badges:** targets the student already rated are marked with a green check.
+- **My ratings (edit and delete):** after entering their ID, a student sees only their own ratings and can edit or delete them. With creating and viewing ratings, the app covers full **CRUD**.
 - **Star ratings** with half-star support and an optional comment (up to 300 characters).
 - **Teachers and Events tabs** with search.
 - **Results screen** with two views:
@@ -67,7 +68,7 @@ State management uses Flutter's built-in `setState`. No Firebase SDK or login se
    ```
 3. **Configure the database.** The app is already pointed at the Firebase project `capstone-dano` (Cloud Firestore, collection `ratings`).
    To use your own Firebase project instead, create a Firestore database and change `_projectId` in `lib/data/rating_service.dart`.
-4. **Set the Firestore security rules** (Firebase console > Firestore Database > Rules). The app does not log in, so these rules protect the data. Ratings can be read and created, but never edited or deleted:
+4. **Set the Firestore security rules** (Firebase console > Firestore Database > Rules). The app does not log in, so these rules protect the data. Anyone can read and create ratings, and an existing rating can only have its stars and comment changed or be deleted:
    ```
    rules_version = '2';
    service cloud.firestore {
@@ -78,7 +79,11 @@ State management uses Flutter's built-in `setState`. No Firebase SDK or login se
                        && request.resource.data.stars >= 0.5
                        && request.resource.data.stars <= 5
                        && request.resource.data.comment.size() <= 300;
-         allow update, delete: if false;
+         allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stars', 'comment'])
+                       && request.resource.data.stars >= 0.5
+                       && request.resource.data.stars <= 5
+                       && request.resource.data.comment.size() <= 300;
+         allow delete: if true;
        }
      }
    }
@@ -95,18 +100,19 @@ State management uses Flutter's built-in `setState`. No Firebase SDK or login se
 
 ## Screenshots
 
-> Add your own screenshots to `capstone_dano/docs/screenshots/` using the file names below.
+> Add your own screenshots to `capstone_dano/docs/` using the file names below.
 
 | Screen | Screenshot |
 |---|---|
-| Home Screen | ![Home](capstone_dano/docs/screenshots/home.png) |
-| Student ID Screen | ![Student ID](capstone_dano/docs/screenshots/student-id.png) |
-| Teachers and Events (with Rated badges) | ![Targets](capstone_dano/docs/screenshots/targets.png) |
-| Rating Form | ![Rate](capstone_dano/docs/screenshots/rate.png) |
-| Thank You Screen | ![Thank you](capstone_dano/docs/screenshots/thank-you.png) |
-| Results: Averages | ![Averages](capstone_dano/docs/screenshots/results-averages.png) |
-| Results: Responses | ![Responses](capstone_dano/docs/screenshots/results-responses.png) |
-| Dark Mode | ![Dark mode](capstone_dano/docs/screenshots/dark-mode.png) |
+| Home Screen | ![Home](capstone_dano/docs/home.png) |
+| Student ID Screen | ![Student ID](capstone_dano/docs/student-id.png) |
+| Teachers and Events (with Rated badges) | ![Targets](capstone_dano/docs/targets.png) |
+| My Ratings (edit and delete) | ![My ratings](capstone_dano/docs/my-ratings.png) |
+| Rating Form | ![Rate](capstone_dano/docs/rate.png) |
+| Thank You Screen | ![Thank you](capstone_dano/docs/thank-you.png) |
+| Results: Averages | ![Averages](capstone_dano/docs/results-averages.png) |
+| Results: Responses | ![Responses](capstone_dano/docs/results-responses.png) |
+| Dark Mode | ![Dark mode](capstone_dano/docs/dark-mode.png) |
 
 Login, profile and administrative screens are not part of this application.
 
@@ -116,8 +122,9 @@ Login, profile and administrative screens are not part of this application.
 
 ```
 Home -> Student ID -> Teachers/Events -> Preview -> Rate -> Thank You
-  |                        ^                                   |
-  |                        +-----------------------------------+
+  |                        |  ^                                 |
+  |                        |  +---------------------------------+
+  |                        +-> My Ratings (edit / delete)
   +-> Results (Averages | Responses)
 ```
 
@@ -131,8 +138,8 @@ lib/
     rating_service.dart      Firestore REST calls
     student_id.dart          ID format check and hashing
     targets_data.dart        List of teachers and events
-  screens/                   Home, StudentId, Targets, Rate, ThankYou, Results
-  widgets/                   Reusable UI (cards, panels, star rating, charts)
+  screens/                   Home, StudentId, Targets, Rate, MyRatings, ThankYou, Results
+  widgets/                   Reusable UI (cards, panels, star rating, charts, edit dialog)
 ```
 
 ### Database structure
@@ -152,7 +159,7 @@ Collection `ratings`. The document ID is a 64-character hash, not a random ID.
 2. For each teacher/event, the app builds a one-way SHA-256 hash from `secret + student ID + target name`.
 3. That hash is used as the Firestore **document ID** (`ratings/<hash>`).
 4. If the same student rates the same target again, the hash is identical, Firestore answers `409 ALREADY_EXISTS`, and the app shows "You already rated this." The check and the save happen in one step, so two devices cannot sneak in two ratings.
-5. The Teachers/Events screen asks Firestore (`batchGet`) which of the student's hashes already exist and marks those cards as **Rated**.
+5. The Teachers/Events screen asks Firestore (`batchGet`) which of the student's hashes already exist and marks those cards as **Rated**. The same hashes let a student find, edit and delete only their own ratings on the **My ratings** screen, without the database ever storing who they are.
 
 ### API integration
 
@@ -161,7 +168,9 @@ The app calls the Firestore REST API directly:
 | Action | Request |
 |---|---|
 | Submit rating | `POST .../ratings?documentId=<hash>` |
-| Check which targets are rated | `POST .../documents:batchGet` |
+| Load the student's own ratings and Rated badges | `POST .../documents:batchGet` |
+| Edit a rating (stars and comment only) | `PATCH .../ratings/<hash>` |
+| Delete a rating | `DELETE .../ratings/<hash>` |
 | Load all ratings for Results | `GET .../ratings?orderBy=createdAt` (paginated) |
 
 ## Known Limitations
@@ -169,7 +178,7 @@ The app calls the Firestore REST API directly:
 - **Anonymity is practical, not absolute.** The hash secret (`_pepper` in `lib/data/student_id.dart`) ships inside the app. Someone with the app code and a list of student IDs could test whether a specific student rated a specific teacher or event.
 - **The ID is not verified against a school roster.** Any ID in the correct format is accepted, so a student could type someone else's ID.
 - **Comments are free text.** A student who writes their name in a comment can be identified.
-- **No login and no admin dashboard.** Results are readable by anyone who opens the app, and ratings cannot be edited or deleted from it.
+- **No login and no admin dashboard.** Results are readable by anyone who opens the app. Because there are no accounts, the database cannot check who owns a rating: someone calling the database directly (the rating IDs are visible) could edit or delete other students' ratings. The app itself only lets a student change their own.
 - **Teachers and events are a fixed list** in `lib/data/targets_data.dart`, not loaded from the database.
 - **Ratings submitted before the ID check was added** are not covered by the duplicate check.
 - Only raw average ratings are shown, with no charts over time or reports.
@@ -178,7 +187,7 @@ The app calls the Firestore REST API directly:
 
 - Add a small backend (for example Cloud Functions) that holds the hash secret and checks IDs, so the secret is no longer inside the app.
 - Verify student IDs against an official class roster.
-- Add Firebase Authentication and an admin dashboard for teachers and staff, with restricted access to results.
+- Add Firebase Authentication and an admin dashboard for teachers and staff, so only the real owner can edit or delete a rating and access to results is restricted.
 - Manage teachers and events from the database instead of the code.
 - Evaluate more than one criteria per teacher (for example clarity, punctuality, helpfulness).
 - Export reports (PDF or spreadsheet) and add trend charts per semester.
